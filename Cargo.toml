@@ -1,0 +1,8 @@
+[package]
+name = "trading-terminal"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = "=0.2.2"

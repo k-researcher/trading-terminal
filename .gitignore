@@ -1,0 +1,21 @@
+# Rust build output and packaged previews
+/target/
+/dist/
+*.app/
+*.dSYM/
+*.dmg
+*.log
+
+# Local OS/IDE files
+.DS_Store
+/.idea/
+/.vscode/
+/.swiftpm/
+
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/credentials/
