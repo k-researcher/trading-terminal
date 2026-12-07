@@ -245,34 +245,33 @@ pub(super) fn chart(
                                     start += 8.;
                                 }
                             }
-                            // Paint highlighted arrows last so other fills cannot obscure them.
-                            for bright in [false, true] {
-                                for &(id, m, (ax, ay)) in &fills {
-                                    if (selected(id) || active == Some(id)) != bright {
-                                        continue;
+                            // Paint arrows from smallest to largest so a hovered one stays on top.
+                            let mut arrows: Vec<_> = fills
+                                .iter()
+                                .map(|&(id, m, anchor)| {
+                                    (id, m, anchor, arrow_size(selected(id), active == Some(id)))
+                                })
+                                .collect();
+                            arrows.sort_by_key(|a| (a.3).1);
+                            for &(_, m, (ax, ay), (head, tail)) in &arrows {
+                                let (x, y) = (pad + w * ax, pad + height * ay);
+                                let color = p.execution(m.buy);
+                                let direction = if m.buy { 1. } else { -1. };
+                                let arrow_row =
+                                    |i: i32| y + direction * i as f32 - if m.buy { 0. } else { 1. };
+                                for i in 0..tail {
+                                    let half = if i < head { i as f32 + 0.5 } else { 1. };
+                                    // An outline keeps the silhouette legible on either candle color.
+                                    if i > 0 {
+                                        rect(
+                                            x - half - 1.,
+                                            arrow_row(i),
+                                            2. * half + 2.,
+                                            1.,
+                                            p.canvas,
+                                        );
                                     }
-                                    let (x, y) = (pad + w * ax, pad + height * ay);
-                                    let color = p.execution(m.buy);
-                                    let direction = if m.buy { 1. } else { -1. };
-                                    let head = if bright { 6 } else { 4 };
-                                    let tail = if bright { 14 } else { 10 };
-                                    let arrow_row = |i: i32| {
-                                        y + direction * i as f32 - if m.buy { 0. } else { 1. }
-                                    };
-                                    for i in 0..tail {
-                                        let half = if i < head { i as f32 + 0.5 } else { 1. };
-                                        // An outline keeps the silhouette legible on either candle color.
-                                        if i > 0 {
-                                            rect(
-                                                x - half - 1.,
-                                                arrow_row(i),
-                                                2. * half + 2.,
-                                                1.,
-                                                p.canvas,
-                                            );
-                                        }
-                                        rect(x - half, arrow_row(i), 2. * half, 1., color);
-                                    }
+                                    rect(x - half, arrow_row(i), 2. * half, 1., color);
                                 }
                             }
                         },
@@ -349,4 +348,27 @@ pub(super) fn chart(
                         })),
                 ),
         )
+}
+
+/// Head and tail in points. A hovered arrow of the selected pair is larger than
+/// the selected size; hover alone keeps the previous highlighted size.
+fn arrow_size(selected: bool, hovered: bool) -> (i32, i32) {
+    match (selected, hovered) {
+        (true, true) => (8, 18),
+        (true, false) | (false, true) => (6, 14),
+        (false, false) => (4, 10),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::arrow_size;
+
+    #[test]
+    fn hovered_selected_arrow_is_larger_than_selected_or_plain_hover() {
+        assert_eq!(arrow_size(false, false), (4, 10));
+        assert_eq!(arrow_size(true, false), (6, 14));
+        assert_eq!(arrow_size(false, true), (6, 14));
+        assert_eq!(arrow_size(true, true), (8, 18));
+    }
 }
